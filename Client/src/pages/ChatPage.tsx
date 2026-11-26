@@ -7,6 +7,7 @@ import { MessageInput } from "../components/chat/MessageInput";
 import { useChat } from "../hooks/useChat";
 import { disconnectSocket } from "../services/socket.service";
 import { api } from "../services/api";
+import { logger } from "../services/logger";
 import type { User } from "../types/chat";
 
 const normalizeUser = (u: any): User | null => {
@@ -48,7 +49,7 @@ export default function ChatPage() {
       setTotalUsersCount(uCount);
       setTotalChatsCount(cCount);
     } catch (err) {
-      console.error("Failed to load users:", err);
+      logger.error("Failed to load users", err);
     }
   }, [token]);
 

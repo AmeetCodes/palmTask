@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import { api } from "../../services/api";
 import type { User } from "../../types/chat";
 import { MessageSquare, ArrowRight, Eye, EyeOff } from "lucide-react";
@@ -7,26 +8,32 @@ interface AuthModalProps {
   onSuccess: (token: string, user: User) => void;
 }
 
+interface AuthFormValues {
+  name: string;
+  email: string;
+  password: string;
+}
+
 export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
   const [isLogin, setIsLogin] = useState(true);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<AuthFormValues>({
+    defaultValues: { name: "", email: "", password: "" },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (values: AuthFormValues) => {
     setError(null);
     setLoading(true);
 
     try {
       if (isLogin) {
-        const data = await api.login(email, password);
+        const data = await api.login(values.email, values.password);
         onSuccess(data.token, data.user);
       } else {
-        const data = await api.register(name, email, password, "user");
+        await api.register(values.name, values.email, values.password);
+        const data = await api.login(values.email, values.password);
         onSuccess(data.token, data.user);
       }
     } catch (err: any) {
@@ -54,18 +61,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
             {!isLogin && (
               <div>
                 <label className="mb-1 block text-xs font-semibold text-zinc-300">Full Name</label>
                 <input
                   type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  {...register("name", { required: true, minLength: 2 })}
                   placeholder="e.g. Alice Smith"
                   className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40"
                 />
+                {errors.name && (
+                  <p className="mt-1 text-xs text-rose-500">Full Name is required</p>
+                )}
               </div>
             )}
 
@@ -73,12 +81,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
               <label className="mb-1 block text-xs font-semibold text-zinc-300">Email Address</label>
               <input
                 type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                {...register("email", { required: true })}
                 placeholder="user@palmtask.com"
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40"
               />
+              {errors.email && (
+                <p className="mt-1 text-xs text-rose-500">Email Address is required</p>
+              )}
             </div>
 
             <div>
@@ -86,9 +95,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  {...register("password", { required: true, minLength: 8 })}
                   placeholder="••••••••"
                   className="w-full rounded-lg border border-zinc-800 bg-zinc-950 pl-3.5 pr-10 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40"
                 />
@@ -105,6 +112,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
                   )}
                 </button>
               </div>
+              {errors.password && (
+                <p className="mt-1 text-xs text-rose-500">Password is required</p>
+              )}
             </div>
 
             <button
@@ -128,6 +138,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
               type="button"
               onClick={() => {
                 setIsLogin(!isLogin);
+                reset({ name: "", email: "", password: "" });
                 setError(null);
               }}
               className="text-xs text-zinc-400 hover:text-blue-400 font-medium transition"

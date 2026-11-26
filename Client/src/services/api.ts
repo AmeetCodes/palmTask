@@ -2,100 +2,89 @@ import type { User, Message } from "../types/chat";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data?: T;
+  errors?: unknown;
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, options);
+  const payload = await response.json().catch(() => null) as ApiResponse<T> | null;
+
+  if (!response.ok) {
+    throw new Error(payload?.message || "Request failed");
+  }
+
+  return payload?.data as T;
+}
+
+function authHeaders(token: string): HeadersInit {
+  return { Authorization: `Bearer ${token}` };
+}
+
 export const api = {
-  async register(name: string, email: string, password: string, role: "user" | "admin" = "user") {
-    const res = await fetch(`${API_BASE_URL}/auth/register`, {
+  async register(name: string, email: string, password: string) {
+    return request<{ token?: string; refreshToken?: string; user: User }>("/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, role }),
+      body: JSON.stringify({ name, email, password, role: "user" }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Registration failed");
-    return data as { token: string; user: User; message: string };
   },
 
   async login(email: string, password: string) {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    return request<{ token: string; refreshToken: string; user: User }>("/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Login failed");
-    return data as { token: string; user: User; message: string };
   },
 
   async getUsers(token: string) {
-    const res = await fetch(`${API_BASE_URL}/users`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to fetch users");
-    return data.users as User[];
+    return request<User[]>("/users", { headers: authHeaders(token) });
   },
 
   async createUser(token: string, userData: { name: string; email: string; password: string }) {
-    const res = await fetch(`${API_BASE_URL}/users`, {
+    return request<{ user: User }>("/users", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
       body: JSON.stringify(userData),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to create user");
-    return data.user as User;
+    }).then((result) => result.user);
   },
 
   async updateUser(token: string, userId: string, updateData: { name?: string; email?: string; password?: string }) {
-    const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    return request<{ user: User }>(`/users/${userId}`, {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
       body: JSON.stringify(updateData),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to update user");
-    return data.user as User;
+    }).then((result) => result.user);
   },
 
   async deleteUser(token: string, userId: string) {
-    const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    return request<{ deleted: boolean }>(`/users/${userId}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: authHeaders(token),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to delete user");
-    return data;
   },
 
   async getChatHistory(token: string, userId: string) {
-    const res = await fetch(`${API_BASE_URL}/chat/history/${userId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to fetch chat history");
-    return data.messages as Message[];
+    return request<{ messages: Message[] }>(`/chat/history/${userId}`, {
+      headers: authHeaders(token),
+    }).then((result) => result.messages);
   },
 
   async getUserCount(token: string) {
-    const res = await fetch(`${API_BASE_URL}/users/count`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (!res.ok) return 0;
-    return data.totalUsers as number;
+    const result = await request<{ totalUsers: number }>("/users/count", {
+      headers: authHeaders(token),
+    }).catch(() => ({ totalUsers: 0 }));
+    return result.totalUsers;
   },
 
   async getChatCount(token: string) {
-    const res = await fetch(`${API_BASE_URL}/chat/count`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (!res.ok) return 0;
-    return data.totalChats as number;
+    const result = await request<{ totalChats: number }>("/chat/count", {
+      headers: authHeaders(token),
+    }).catch(() => ({ totalChats: 0 }));
+    return result.totalChats;
   },
 };

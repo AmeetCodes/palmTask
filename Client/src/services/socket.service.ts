@@ -1,4 +1,5 @@
 import { io, Socket } from "socket.io-client";
+import { logger } from "./logger";
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:5000";
 
@@ -27,17 +28,9 @@ export const connectSocket = (token: string): Socket => {
     reconnectionDelay: 1000,
   });
 
-  socket.on("connect", () => {
-    console.log("[Socket] Connected:", socket?.id);
-  });
-
-  socket.on("connect_error", (error) => {
-    console.error("[Socket] Connection error:", error.message);
-  });
-
-  socket.on("disconnect", (reason) => {
-    console.log("[Socket] Disconnected:", reason);
-  });
+  socket.on("connect", () => logger.debug("Socket connected", socket?.id));
+  socket.on("connect_error", (error) => logger.error("Socket connection error", error.message));
+  socket.on("disconnect", (reason) => logger.debug("Socket disconnected", reason));
 
   return socket;
 };

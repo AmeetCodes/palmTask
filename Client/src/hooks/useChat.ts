@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { connectSocket } from "../services/socket.service";
 import { api } from "../services/api";
 import {
   playSend, playReceive, playUserJoined, playConnected, playTypingStart,
 } from "../services/sound.service";
+import { logger } from "../services/logger";
 import type { Message, TimelineItem, SystemNotice } from "../types/chat";
 
 const extractId = (field: string | { _id?: string; id?: string } | any): string => {
@@ -46,7 +47,7 @@ export const useChat = (
 
     api.getChatHistory(token, activeUserId)
       .then((history) => { if (!cancelled) setMessages(history); })
-      .catch((err) => console.error("History fetch failed:", err))
+      .catch((err) => logger.error("History fetch failed", err))
       .finally(() => { if (!cancelled) setIsLoading(false); });
 
     return () => { cancelled = true; };

@@ -16,12 +16,12 @@ export const registerUser = async (
 
   const hashedPassword = await bcrypt.hash(password, 10);
   const user = await User.create({ name, email, password: hashedPassword, role });
-  const token = generateToken(user._id.toString(), user.role, user.name);
-  const refreshToken = generateToken(user._id.toString(), user.role, user.name);
+  // const token = generateToken(user._id.toString(), user.role, user.name);
+  // const refreshToken = generateToken(user._id.toString(), user.role, user.name);
 
   return {
-    token,
-    refreshToken,
+    // token,
+    // refreshToken,
     user: { _id: user._id.toString(), name: user.name, email: user.email, role: user.role },
   };
 };
